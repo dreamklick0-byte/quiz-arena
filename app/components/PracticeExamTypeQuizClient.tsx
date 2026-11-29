@@ -5,6 +5,7 @@ import { getSupabaseClient } from '@/lib/supabase'
 import { safeRecordDailyActivity } from '@/lib/activityRpc'
 import { useMotivationEngine, MotivationPopup } from './MotivationSystem'
 import { useGamificationStore } from '@/lib/gamificationStore'
+import { submitPracticeResult } from '@/lib/hofClient'
 
 const supabase = getSupabaseClient()
 
@@ -35,6 +36,9 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
   const [timeLeft, setTimeLeft] = useState(12)
   const [finished, setFinished] = useState(false)
   const [answers, setAnswers] = useState<string[]>([])
+  const [sessionAnswers, setSessionAnswers] = useState<{questionId: string, selectedIndex: number, timeMs: number}[]>([])
+  const lastActionTime = useRef<number>(Date.now())
+  const sessionId = useMemo(() => Math.random().toString(36).substring(2, 15), [])
   
   // QUIZ ARENA EXPANSION — START
   const [streak, setStreak] = useState(0)
@@ -77,21 +81,12 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
         const { data: { user } } = await supabaseClient.auth.getUser(); 
         if (!user) return; 
 
-        // PART 2B — Save progress after each practice session completes
-        const { data: profile } = await supabaseClient
-          .from('profiles')
-          .select('school_id')
-          .eq('id', user.id)
-          .single();
-
-        await supabaseClient.from('student_progress').insert({ 
-          user_id: user.id, 
-          school_id: profile?.school_id || null,
-          subject: decodedSubject || 'Practice', 
-          exam_type: decodedExamType || null, 
-          score: score, 
-          total_questions: questions.length, 
-          played_at: new Date().toISOString() 
+        // PART 2B — Save progress via authenticated HOF route
+        await submitPracticeResult({
+          sessionId,
+          subject: decodedSubject,
+          examType: decodedExamType,
+          answers: sessionAnswers
         });
 
         await fetch('/api/battle/award-xp', { 
@@ -155,6 +150,14 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
     const totalAnswered = answers.length + 1
     const newAccuracy = (newScore / totalAnswered) * 100
 
+    const timeMs = Date.now() - lastActionTime.current;
+    const letterMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+    setSessionAnswers(prev => [...prev, {
+      questionId: questions[current].id,
+      selectedIndex: letterMap[answer.toUpperCase()] ?? -1,
+      timeMs
+    }]);
+
     checkTriggers({
       streak: newStreak,
       accuracy: newAccuracy,
@@ -197,6 +200,7 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
     if (current + 1 >= questions.length) {
       setFinished(true)
     } else {
+      lastActionTime.current = Date.now()
       setCurrent(c => c + 1)
     }
   }

@@ -83,6 +83,7 @@ export function SiteHeader() {
       if (user?.id) {
         fetchUserData(user.id);
         checkActivityAndSchedule(user.id);
+        checkInOnce();
       }
     });
 
