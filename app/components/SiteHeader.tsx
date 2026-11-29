@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
+import { checkInOnce } from "@/lib/hofClient";
 import { NotificationBell, NotificationCenter } from "./NotificationSystem";
 import { PushPrompt } from "./PushPrompt";
 import { LevelUpBanner } from "./GamificationUI";
