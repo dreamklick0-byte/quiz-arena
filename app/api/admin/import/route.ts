@@ -59,7 +59,7 @@ function parseQuestionsCsv(raw: string): Record<string, string | number | null>[
     if (!ok) continue;
 
     const letter = String(row.correct_answer).trim().toUpperCase().slice(0, 1);
-    if (!["A", "B", "C", "D"].includes(letter)) {
+    if (!["A", "B", "C", "D", "E"].includes(letter)) {
       continue;
     }
     row.correct_answer = letter;
@@ -78,6 +78,7 @@ function parseQuestionsCsv(raw: string): Record<string, string | number | null>[
     row.option_b = String(row.option_b).trim();
     row.option_c = String(row.option_c).trim();
     row.option_d = String(row.option_d).trim();
+    row.option_e = row.option_e ? String(row.option_e).trim() : null;
     row.explanation = row.explanation != null ? String(row.explanation).trim() : "";
 
     rows.push(row);

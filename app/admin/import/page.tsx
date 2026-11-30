@@ -12,6 +12,7 @@ const SAMPLE_HEADERS = [
   "option_b",
   "option_c",
   "option_d",
+  "option_e",
   "correct_answer",
   "explanation",
   "year",
@@ -38,7 +39,7 @@ const EXAM_TYPE_OPTIONS = [
   "Global Current Affairs",
 ] as const;
 
-const CORRECT_OPTIONS = ["A", "B", "C", "D"] as const;
+const CORRECT_OPTIONS = ["A", "B", "C", "D", "E"] as const;
 
 type ManualForm = {
   subject: string;
@@ -48,6 +49,7 @@ type ManualForm = {
   option_b: string;
   option_c: string;
   option_d: string;
+  option_e: string;
   correct_answer: string;
   explanation: string;
   year: string;
@@ -61,6 +63,7 @@ const emptyManual = (): ManualForm => ({
   option_b: "",
   option_c: "",
   option_d: "",
+  option_e: "",
   correct_answer: "A",
   explanation: "",
   year: "",
@@ -75,6 +78,7 @@ type ParsedQuestion = {
   option_b: string;
   option_c: string;
   option_d: string;
+  option_e: string;
   correct_answer: string;
   explanation: string;
   year: string;
@@ -100,17 +104,21 @@ function parseRawText(
     const b = parts[2].replace(/^B[\.\)]\s*/i, "").trim();
     const c = parts[3].replace(/^C[\.\)]\s*/i, "").trim();
     const d = parts[4].replace(/^D[\.\)]\s*/i, "").trim();
-    const ansRaw = parts[5].replace(/^ANS[:\s]*/i, "").trim().toUpperCase();
-    const ans = ansRaw.replace(/^([ABCD]).*/, "$1");
+    const e = parts[5]?.toUpperCase().startsWith('E') ? parts[5].replace(/^E[\.\)]\s*/i, "").trim() : "";
+    
+    // If e exists, parts[6] should be ANS. If not, parts[5] should be ANS.
+    const ansPart = e ? parts[6] : parts[5];
+    const ansRaw = ansPart?.replace(/^ANS[:\s]*/i, "").trim().toUpperCase() || "";
+    const ans = ansRaw.replace(/^([ABCDE]).*/, "$1");
 
-    if (!q || !a || !b || !c || !d || !["A","B","C","D"].includes(ans)) {
+    if (!q || !a || !b || !c || !d || !["A","B","C","D","E"].includes(ans)) {
       errors++;
       continue;
     }
 
     const base: ParsedQuestion = {
       subject, exam_type: examType, question: q,
-      option_a: a, option_b: b, option_c: c, option_d: d,
+      option_a: a, option_b: b, option_c: c, option_d: d, option_e: e,
       correct_answer: ans, explanation: "", year,
     };
     rows.push(base);
@@ -124,7 +132,7 @@ function parseRawText(
 function rowsToCSV(rows: ParsedQuestion[]): string {
   const headers = [
     "subject","exam_type","question","option_a","option_b",
-    "option_c","option_d","correct_answer","explanation","year",
+    "option_c","option_d","option_e","correct_answer","explanation","year",
   ];
   const escape = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
   const lines = [headers.join(",")];
@@ -191,7 +199,8 @@ export default function AdminImportPage() {
         subject: manual.subject, exam_type: manual.exam_type,
         question: manual.question, option_a: manual.option_a,
         option_b: manual.option_b, option_c: manual.option_c,
-        option_d: manual.option_d, correct_answer: manual.correct_answer,
+        option_d: manual.option_d, option_e: manual.option_e, 
+        correct_answer: manual.correct_answer,
         explanation: manual.explanation,
       };
       if (yearTrim === "") {
@@ -279,10 +288,10 @@ export default function AdminImportPage() {
                 <textarea required rows={3} value={manual.question} onChange={(e) => setManual((m) => ({ ...m, question: e.target.value }))} className={inputClass} placeholder="What is the capital of..." />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                {(["a", "b", "c", "d"] as const).map((key) => (
+                {(["a", "b", "c", "d", "e"] as const).map((key) => (
                   <div key={key}>
-                    <label className={labelClass}>Option {key.toUpperCase()}</label>
-                    <input required type="text" value={manual[`option_${key}`]} onChange={(e) => setManual((m) => ({ ...m, [`option_${key}`]: e.target.value }))} className={inputClass} />
+                    <label className={labelClass}>Option {key.toUpperCase()}{key === 'e' ? ' (Optional)' : ''}</label>
+                    <input required={key !== 'e'} type="text" value={manual[`option_${key}`]} onChange={(e) => setManual((m) => ({ ...m, [`option_${key}`]: e.target.value }))} className={inputClass} />
                   </div>
                 ))}
               </div>
@@ -432,6 +441,7 @@ export default function AdminImportPage() {
                     <th className="px-3 py-2 text-left text-zinc-500">B</th>
                     <th className="px-3 py-2 text-left text-zinc-500">C</th>
                     <th className="px-3 py-2 text-left text-zinc-500">D</th>
+                    <th className="px-3 py-2 text-left text-zinc-500">E</th>
                     <th className="px-3 py-2 text-left text-zinc-500">Ans</th>
                   </tr>
                 </thead>
@@ -444,6 +454,7 @@ export default function AdminImportPage() {
                       <td className="px-3 py-2 text-zinc-400 max-w-[80px] truncate">{r.option_b}</td>
                       <td className="px-3 py-2 text-zinc-400 max-w-[80px] truncate">{r.option_c}</td>
                       <td className="px-3 py-2 text-zinc-400 max-w-[80px] truncate">{r.option_d}</td>
+                      <td className="px-3 py-2 text-zinc-400 max-w-[80px] truncate">{r.option_e}</td>
                       <td className="px-3 py-2 font-bold text-emerald-400">{r.correct_answer}</td>
                     </tr>
                   ))}

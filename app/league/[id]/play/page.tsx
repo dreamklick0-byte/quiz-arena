@@ -127,6 +127,9 @@
                return ( 
                  <button key={i} disabled={answered} onClick={() => pickOption(i)} 
                    className={`w-full rounded-2xl border p-5 text-left text-sm font-medium transition ${style}`}> 
+                   <span className="mr-3 inline-flex h-6 w-6 items-center justify-center rounded-lg bg-black/20 text-[10px] font-bold text-white/40">
+                     {String.fromCharCode(65 + i)}
+                   </span>
                    {opt} 
                  </button> 
                ); 

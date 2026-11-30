@@ -88,7 +88,13 @@ export default function AdminLeaguesPage() {
       }
       const leagueQuestions = allQuestions
         .sort(() => 0.5 - Math.random())
-        .slice(0, numQuestions);
+        .slice(0, numQuestions)
+        .map(q => ({
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation
+        }));
 
       const res = await fetch("/api/admin/leagues", {
         method: "POST",

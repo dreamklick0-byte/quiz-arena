@@ -18,6 +18,7 @@ type Question = {
   option_b: string
   option_c: string
   option_d: string
+  option_e?: string
   correct_answer: string
   explanation: string
   year: number
@@ -140,8 +141,8 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
   const handleAnswer = useCallback((answer: string) => {
     if (selected !== null) return
     setSelected(answer)
-    const correct = questions[current]?.correct_answer
-    const isCorrect = answer === correct
+    const correct = questions[current]?.correct_answer?.trim().toUpperCase()
+    const isCorrect = answer.trim().toUpperCase() === correct
     
     // QUIZ ARENA EXPANSION — START
     const newScore = isCorrect ? score + 1 : score
@@ -250,9 +251,9 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {questions.map((q, i) => (
-              <div key={q.id} style={{ background: '#1a1a2e', borderRadius: '12px', padding: '16px', border: `1px solid ${answers[i] === q.correct_answer ? '#10b981' : '#ef4444'}` }}>
+              <div key={q.id} style={{ background: '#1a1a2e', borderRadius: '12px', padding: '16px', border: `1px solid ${answers[i]?.trim().toUpperCase() === q.correct_answer?.trim().toUpperCase() ? '#10b981' : '#ef4444'}` }}>
                 <p style={{ marginBottom: '8px', fontSize: '14px' }}>{i + 1}. {q.question}</p>
-                <p style={{ color: '#10b981', fontSize: '13px' }}>✓ Correct: {q.correct_answer} — {q[`option_${q.correct_answer.toLowerCase()}` as keyof Question]}</p>
+                <p style={{ color: '#10b981', fontSize: '13px' }}>✓ Correct: {q.correct_answer} — {q[`option_${q.correct_answer?.trim().toLowerCase()}` as keyof Question]}</p>
                 {q.explanation && <p style={{ color: '#888', fontSize: '12px', marginTop: '4px' }}>{q.explanation}</p>}
               </div>
             ))}
@@ -268,7 +269,8 @@ export function PracticeExamTypeQuizClient({ subject, examType }: Props) {
     { key: 'B', text: q.option_b },
     { key: 'C', text: q.option_c },
     { key: 'D', text: q.option_d },
-  ]
+    { key: 'E', text: q.option_e },
+  ].filter(opt => opt.text && opt.text.trim() !== '')
 
   return (
     <div style={{ minHeight: '100vh', background: '#0f0f1a', color: 'white', padding: '24px' }}>

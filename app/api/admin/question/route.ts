@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
     const b = String(body.option_b ?? "").trim();
     const c = String(body.option_c ?? "").trim();
     const d = String(body.option_d ?? "").trim();
+    const e = String(body.option_e ?? "").trim();
     if (!q || !a || !b || !c || !d) {
       return NextResponse.json(
         { error: "Question and all options are required." },
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
       .trim()
       .toUpperCase()
       .slice(0, 1);
-    if (!["A", "B", "C", "D"].includes(letter)) {
+    if (!["A", "B", "C", "D", "E"].includes(letter)) {
       return NextResponse.json({ error: "Invalid correct answer" }, { status: 400 });
     }
 
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest) {
       option_b: b,
       option_c: c,
       option_d: d,
+      option_e: e || null,
       correct_answer: letter,
       explanation,
       year,

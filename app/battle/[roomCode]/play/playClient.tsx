@@ -388,14 +388,14 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
       if (dbQuestions && dbQuestions.length >= TOTAL_QUESTIONS) { 
         // Use database questions 
         questionPool = dbQuestions.map((q: any) => { 
-          const opts: string[] = [q.option_a, q.option_b, q.option_c, q.option_d].filter(Boolean); 
-          const letterMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 }; 
-          const correctIdx = letterMap[q.correct_answer?.toUpperCase()] ?? 0; 
+          const opts: string[] = [q.option_a, q.option_b, q.option_c, q.option_d, q.option_e].filter(Boolean).map(s => s.trim()); 
+          const letterMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3, E: 4 }; 
+          const correctIdx = letterMap[q.correct_answer?.trim().toUpperCase()] ?? 0; 
           return { 
             id: q.id, 
             question: q.question, 
-            options: opts as [string, string, string, string], 
-            correctIndex: (correctIdx >= 0 ? correctIdx : 0) as 0 | 1 | 2 | 3, 
+            options: opts, 
+            correctIndex: correctIdx, 
             explanation: q.explanation || '', 
           }; 
         }); 
