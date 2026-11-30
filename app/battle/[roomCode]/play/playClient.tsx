@@ -379,7 +379,7 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
       const subjectSlug = roomRow.subject; 
       const { data: dbQuestions, error: qErr } = await supabase 
         .from("questions") 
-        .select("id, question, option_a, option_b, option_c, option_d, correct_answer, explanation, subject, exam_type") 
+        .select("id, question, option_a, option_b, option_c, option_d, option_e, correct_answer, explanation, subject, exam_type") 
         .eq("subject", subjectSlug) 
         .limit(500); 
 
