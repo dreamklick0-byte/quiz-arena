@@ -64,3 +64,32 @@ export async function submitPracticeResult(payload: PracticeSubmission) {
   if (!res.ok) throw new Error(json.error || "Practice submission failed");
   return json;
 }
+
+export type BattleSubmission = {
+  roomCode: string;
+  answers: {
+    questionId: string;
+    selectedIndex: number;
+    timeMs: number;
+  }[];
+};
+
+export async function submitBattleResult(payload: BattleSubmission) {
+  try {
+    const supabase = getSupabaseClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) return;
+
+    await fetch("/api/hof/battle-submit", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    console.error("submitBattleResult error:", err);
+  }
+}
