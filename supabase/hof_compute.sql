@@ -409,7 +409,7 @@ BEGIN
     LEFT JOIN hof_scores hs ON hs.competition_id = p_competition AND hs.user_id = rs.user_id
     ON CONFLICT (competition_id, user_id) DO UPDATE
     SET 
-        prev_rank = old_hs.rank,
+        prev_rank = hof_scores.rank,
         battle_pts = EXCLUDED.battle_pts,
         accuracy_pts = EXCLUDED.accuracy_pts,
         consistency_pts = EXCLUDED.consistency_pts,
@@ -420,9 +420,7 @@ BEGIN
         eligible_improved = EXCLUDED.eligible_improved,
         improvement_delta = EXCLUDED.improvement_delta,
         breakdown = EXCLUDED.breakdown,
-        computed_at = EXCLUDED.computed_at
-    FROM hof_scores old_hs
-    WHERE old_hs.competition_id = EXCLUDED.competition_id AND old_hs.user_id = EXCLUDED.user_id;
+        computed_at = EXCLUDED.computed_at;
 
     -- 5. Append to rank history if changed
     INSERT INTO hof_rank_history (competition_id, user_id, rank, total, snapshot_at)
