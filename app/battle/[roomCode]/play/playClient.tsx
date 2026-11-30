@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
+import { submitBattleResult } from "@/lib/hofClient";
 import {
   getQuestionsForSubject,
   getSubjectMeta,
@@ -56,6 +57,8 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [sessionAnswers, setSessionAnswers] = useState<{questionId: string, selectedIndex: number, timeMs: number}[]>([])
+  const lastActionTime = useRef<number>(Date.now())
   const [timedOut, setTimedOut] = useState(false);
   const [globalTimeLeft, setGlobalTimeLeft] = useState(TIMER_SECONDS);
   const [playerStartedAt, setPlayerStartedAt] = useState<number | null>(null);
@@ -137,6 +140,16 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
     setAnswered(true); 
     console.log('setAnswered(true) called'); 
     setTimedOut(false); 
+    
+    const timeMs = Date.now() - lastActionTime.current;
+    if (q?.id) {
+      setSessionAnswers(prev => [...prev, {
+        questionId: q.id,
+        selectedIndex: i,
+        timeMs
+      }]);
+    }
+
     try { 
       await submitAnswer(i); 
     } catch (e: unknown) { 
@@ -150,6 +163,13 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
     const myPlayerInRef = playerId ? currentPlayers.find(p => p.id === playerId) : null;
     
     if (!room?.id || !playerId || !myPlayerInRef || myPlayerInRef.finished) return;
+    
+    // HOF Submission
+    submitBattleResult({
+      roomCode,
+      answers: sessionAnswers
+    }).catch(console.error);
+
     const supabase = getSupabaseClient();
     
     // Find player index (1, 2, 3, or 4)
@@ -244,6 +264,12 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
     }
 
     if (index >= TOTAL_QUESTIONS - 1) {
+      // HOF Submission
+      submitBattleResult({
+        roomCode,
+        answers: sessionAnswers
+      }).catch(console.error);
+
       const supabase = getSupabaseClient();
       const currentPlayers = playersRef.current;
       // Get player position directly from DB instead of relying on local state 
@@ -324,10 +350,11 @@ export function BattlePlayClient({ roomCode }: { roomCode: string }) {
     }
 
     setIndex((v) => v + 1);
+    lastActionTime.current = Date.now();
     setAnswered(false);
     setSelectedIndex(null);
     setTimedOut(false);
-  }, [room, playerId, answered, index, playerStartedAt, submitAnswer, router, roomCode]);
+  }, [room, playerId, answered, index, playerStartedAt, submitAnswer, router, roomCode, sessionAnswers]);
 
   useEffect(() => {
     let cancelled = false;
